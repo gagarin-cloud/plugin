@@ -173,8 +173,8 @@ cluster, role; and the first line of `gg status shop` reads
 
 **A project has a place.** Each project runs on one cluster, chosen when it is
 created and never changed; `gg status` shows it (`fr-par-1`). It is part of the
-project's generated addresses, `<service>-<project id>.<cluster>.apps.gagarin.cloud`
-(for example `web-3cnciet6.fr-par-1.apps.gagarin.cloud`), so never build one by
+project's generated addresses, `<service>-<project id>.<cluster>.garin.app`
+(for example `web-3cnciet6.fr-par-1.garin.app`), so never build one by
 hand from the id alone: read it from `gg status` or `gg domain ls`.
 
 ## Project memory
@@ -2025,7 +2025,7 @@ waiting on the user, because there is nothing for them to do about it.
 - **One domain, one service, across all of Gagarin.** A name somebody else holds
   is refused, and the refusal does not say who holds it.
 - **A subdomain is told a CNAME to the cluster's name**, such as
-  `CNAME fr-par-1.apps.gagarin.cloud`, not to the old shared `apps.gagarin.cloud`.
+  `CNAME fr-par-1.garin.app`; the old `apps.gagarin.cloud` and `fr-par-1.apps.gagarin.cloud` are gone.
   Pass on the target the command prints; it depends on the project's cluster.
 - **An apex domain gets an A record, not a CNAME** — DNS does not permit a CNAME
   at an apex. The command prints the right one; do not "correct" it.
@@ -2057,7 +2057,7 @@ project shop  (id 7f3a9c2e)  fr-par-1
 
      SERVICE  KIND      SIZE  READY  PORT  REACHES      IMAGE
   ●  web      service   s     1/1    8080  api          web:1757030400
-  ●  └ https://web-7f3a9c2e.fr-par-1.apps.gagarin.cloud
+  ●  └ https://web-7f3a9c2e.fr-par-1.garin.app
   ●  api      service   m     1/1    4000  db, openai◆  api:1757030112
   ●  db       postgres  m     1/1    5432  —            postgres:17
   ◆  openai   external  —     —      —     —            —
