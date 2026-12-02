@@ -40,7 +40,7 @@ frontmatter() { awk '/^---$/{n++; next} n==1' "$1"; }
 grep_md() {
   local pattern=$1 rc=0 out d
   shift
-  for d in "$@"; do [ -d "$d" ] || fail "no $d/ to scan"; done
+  for d in "$@"; do [ -e "$d" ] || fail "no $d to scan"; done
   out=$(grep -rnE "$pattern" --include='*.md' "$@") || rc=$?
   [ "$rc" -le 1 ] || fail "grep could not scan $*"
   printf '%s' "$out"
@@ -129,6 +129,14 @@ while IFS= read -r f; do
 done < <(git ls-files --cached --others --exclude-standard "$ROOT")
 ok "plugin folder holds only text and images"
 
+# The directory also screens the printable text inside images, and a metadata
+# chunk read as text got v1.28.0 refused; see check_images.py.
+pngs=()
+while IFS= read -r f; do pngs+=("$f"); done \
+  < <(git ls-files --cached --others --exclude-standard "$ROOT" | grep -E '\.png$')
+python3 scripts/check_images.py "${pngs[@]}" || fail "an image carries metadata the directory reads as text"
+ok "images carry pixels only"
+
 # The plugin folder ships its own copy of the license, so the directories and an
 # installed plugin see one; keep it the same file as the repository's.
 cmp -s LICENSE "$ROOT/LICENSE" || fail "$ROOT/LICENSE differs from LICENSE; copy it over"
@@ -151,14 +159,17 @@ ok "frontmatter keys"
 
 # Anything an agent is told to run must be a tool the user already has, never
 # something fetched and piped into a shell: what runs then is not what was
-# reviewed. The README may say it, for humans; the skills may not.
-MD="$ROOT/skills"
+# reviewed. The README is held to it too: the directory screens every file in
+# the plugin folder and flagged v1.28.0 over the README's one-liners, so it
+# points at the installer on gagarin.cloud instead.
+MD="$ROOT/skills $ROOT/README.md"
 FETCH='(curl|wget|irm|iwr|Invoke-RestMethod|Invoke-WebRequest)'
 RUN='(sudo[[:space:]]+)?(sh|bash|zsh|dash|iex|pwsh|powershell|python3?|node|perl|ruby)'
 for pattern in \
   "\\|[[:space:]]*${RUN}([[:space:]]|\`|\$)" \
   "(<|\\$)\\([[:space:]]*${FETCH}[[:space:]]" \
   "iex[[:space:]]*\\([[:space:]]*${FETCH}[[:space:]]" \
+  "(^|[[:space:]\`(])(npx|bunx|uvx|pnpm[[:space:]]+dlx|npm[[:space:]]+exec|pipx[[:space:]]+run)[[:space:]]" \
   "${FETCH}[[:space:]][^\`]*(-[A-Za-z]*[oO]|--output|-OutFile)[[:space:]][^\`]*(&&|;)[[:space:]]*(${RUN}[[:space:]]|\\./|&)"; do
   hits=$(grep_md "$pattern" $MD)
   [ -z "$hits" ] || fail "downloaded code run straight away; use a package manager or hand the one-liner to the user:
@@ -191,9 +202,11 @@ hits=$(grep_md '(^|[[:space:]])!`|^```!' $MD)
 $hits"
 ok "no inline shell spans"
 
-# The Claude listing icon: a square PNG, 512 to 2048 px a side, under 2 MB.
+# The Claude listing icon: a square PNG, 512 to 2048 px a side, under 2 MB, at
+# the one path the directory looks for it.
 icon=$(jq -r '.icon // empty' "$PLUGIN")
 [ -n "$icon" ] || fail "$PLUGIN has no icon"
+[ "$icon" = ./.claude-plugin/icon.png ] || fail "$PLUGIN icon is $icon; the directory wants ./.claude-plugin/icon.png"
 icon=$ROOT/${icon#./}
 [ -f "$icon" ] || fail "icon $icon does not exist"
 [ "$(od -An -tx1 -N8 "$icon" | tr -d ' \n')" = "89504e470d0a1a0a" ] || fail "icon $icon is not a PNG"
