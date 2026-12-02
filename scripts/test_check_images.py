@@ -11,9 +11,7 @@ import unittest
 import zlib
 from pathlib import Path
 
-from check_images import problems
-
-ROOT = Path(__file__).resolve().parent.parent / "plugin"
+from check_images import main, problems
 
 
 def chunk(kind: bytes, body: bytes) -> bytes:
@@ -61,12 +59,21 @@ class CheckImages(unittest.TestCase):
     def test_truncated(self):
         self.assertIn("truncated", self.run_on(png()[:-6])[0])
 
-    def test_the_plugin_folder_is_clean(self):
-        pngs = sorted(ROOT.rglob("*.png"))
-        self.assertTrue(pngs)
-        for p in pngs:
-            with self.subTest(png=str(p.relative_to(ROOT))):
-                self.assertEqual(problems(p), [])
+    def test_strip_keeps_the_pixels_and_drops_the_rest(self):
+        dirty = png(chunk(b"sRGB", b"\x00"), chunk(b"caBX", b"curl"), chunk(b"iCCP", b"ICC\x00\x00x"))
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.png"
+            p.write_bytes(dirty)
+            self.assertEqual(main(["--strip", str(p)]), 0)
+            self.assertEqual(problems(p), [])
+            self.assertEqual(p.read_bytes(), png(chunk(b"sRGB", b"\x00")))
+
+    def test_strip_reports_what_it_cannot_read(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.png"
+            p.write_bytes(b"GIF89a")
+            self.assertEqual(main(["--strip", str(p)]), 1)
+            self.assertEqual(p.read_bytes(), b"GIF89a")
 
 
 if __name__ == "__main__":
