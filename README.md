@@ -39,7 +39,7 @@ about this repository lives beside it:
 - `scripts/` — the checks below, `bump-version.sh` and `build-zip.sh`.
 - `.github/workflows/ci.yml` — runs them, and uploads the ZIP for OpenAI's
   portal as an artifact on every push to `main`.
-- `skills.sh.json` — tells `npx skills add` to install the reference skill
+- `skills.sh.json` — tells the skills.sh installer to add the reference skill
   only, so the short-named ones below do not land in `~/.agents/skills/`.
 
 ## Five skills, no commands, no agents

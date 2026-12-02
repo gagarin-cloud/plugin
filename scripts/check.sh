@@ -34,14 +34,16 @@ ok()   { echo "  ok  $*"; }
 
 frontmatter() { awk '/^---$/{n++; next} n==1' "$1"; }
 
-# grep -rnE over the Markdown in the given directories. Exit 1 is "nothing
-# found"; anything above is an error, which must not read as a clean scan. BSD
-# grep exits 1 for a missing path too, so check the directories first.
-grep_md() {
+# grep -rnE over the text files (Markdown, JSON, YAML, plain text) in the given
+# paths. Exit 1 is "nothing found"; anything above is an error, which must not
+# read as a clean scan. BSD grep exits 1 for a missing path too, so check the
+# paths first.
+grep_text() {
   local pattern=$1 rc=0 out d
   shift
-  for d in "$@"; do [ -d "$d" ] || fail "no $d/ to scan"; done
-  out=$(grep -rnE "$pattern" --include='*.md' "$@") || rc=$?
+  for d in "$@"; do [ -e "$d" ] || fail "no $d to scan"; done
+  out=$(grep -rnE "$pattern" --include='*.md' --include='*.json' --include='*.yml' \
+    --include='*.yaml' --include='*.txt' "$@") || rc=$?
   [ "$rc" -le 1 ] || fail "grep could not scan $*"
   printf '%s' "$out"
 }
@@ -112,22 +114,35 @@ ok "no commands/ or agents/ beside the skills"
 
 # The directory accepts scripts and programs only from organizations it has
 # Verified, and there is no way to ask to become one. So the plugin folder holds
-# Markdown, text, JSON, YAML and images, nothing starting with "#!", and the
-# repository's own tooling lives outside it (scripts/, .github/).
+# Markdown, text, JSON, YAML and PNGs, nothing starting with "#!", and the
+# repository's own tooling lives outside it (scripts/, .github/). PNG is the one
+# image format check_images.py can vouch for, so it is the only one allowed.
 while IFS= read -r f; do
   case "$f" in
-    *.md|*.txt|*.json|*.yml|*.yaml|*/LICENSE|*/NOTICE|*/CHANGELOG|*.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico) ;;
-    *) fail "$f: the directory accepts only Markdown, text, JSON, YAML and images in the plugin folder" ;;
+    *.md|*.txt|*.json|*.yml|*.yaml|*/LICENSE|*/NOTICE|*/CHANGELOG|*.png) ;;
+    *) fail "$f: the plugin folder holds only Markdown, text, JSON, YAML and PNGs" ;;
   esac
   case "$f" in
-    *.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico) continue ;;
+    *.png) continue ;;
   esac
   [ "$(head -c 2 "$f")" != "#!" ] || fail "$f: starts with #!; the directory refuses scripts"
   iconv -f UTF-8 -t UTF-8 "$f" >/dev/null 2>&1 || fail "$f: not UTF-8"
   # A NUL cannot survive a shell variable, so count them instead of grepping.
   [ "$(LC_ALL=C tr -cd '\0' < "$f" | wc -c)" -eq 0 ] || fail "$f: holds a NUL byte"
 done < <(git ls-files --cached --others --exclude-standard "$ROOT")
-ok "plugin folder holds only text and images"
+ok "plugin folder holds only text and PNGs"
+
+# The directory also screens the printable text inside images, and a metadata
+# chunk read as text got v1.28.0 refused; see check_images.py.
+# `scripts/check_images.py --strip FILE…` removes it.
+pngs=()
+while IFS= read -r f; do pngs+=("$f"); done \
+  < <(git ls-files --cached --others --exclude-standard "$ROOT" | grep -E '\.png$' || true)
+# The icon check below needs one, and bash 3.2 calls an empty "${pngs[@]}" unbound.
+[ ${#pngs[@]} -gt 0 ] || fail "no PNGs in $ROOT; the listing icon at least should be one"
+python3 scripts/check_images.py "${pngs[@]}" \
+  || fail "an image carries metadata the directory reads as text; strip it with scripts/check_images.py --strip"
+ok "${#pngs[@]} images carry pixels only"
 
 # The plugin folder ships its own copy of the license, so the directories and an
 # installed plugin see one; keep it the same file as the repository's.
@@ -151,16 +166,18 @@ ok "frontmatter keys"
 
 # Anything an agent is told to run must be a tool the user already has, never
 # something fetched and piped into a shell: what runs then is not what was
-# reviewed. The README may say it, for humans; the skills may not.
-MD="$ROOT/skills"
+# reviewed. That holds for every text file in the plugin folder, not only the
+# skills: the directory screens them all, and flagged v1.28.0 over the README's
+# one-liners, so the README points at the installer on gagarin.cloud instead.
 FETCH='(curl|wget|irm|iwr|Invoke-RestMethod|Invoke-WebRequest)'
 RUN='(sudo[[:space:]]+)?(sh|bash|zsh|dash|iex|pwsh|powershell|python3?|node|perl|ruby)'
 for pattern in \
-  "\\|[[:space:]]*${RUN}([[:space:]]|\`|\$)" \
+  "\\|[[:space:]]*${RUN}([[:space:]]|[\`\"']|\$)" \
   "(<|\\$)\\([[:space:]]*${FETCH}[[:space:]]" \
   "iex[[:space:]]*\\([[:space:]]*${FETCH}[[:space:]]" \
+  "(^|[[:space:]\`(])(npx|bunx|uvx|pnpm[[:space:]]+dlx|npm[[:space:]]+exec|pipx[[:space:]]+run)[[:space:]]" \
   "${FETCH}[[:space:]][^\`]*(-[A-Za-z]*[oO]|--output|-OutFile)[[:space:]][^\`]*(&&|;)[[:space:]]*(${RUN}[[:space:]]|\\./|&)"; do
-  hits=$(grep_md "$pattern" $MD)
+  hits=$(grep_text "$pattern" "$ROOT")
   [ -z "$hits" ] || fail "downloaded code run straight away; use a package manager or hand the one-liner to the user:
 $hits"
 done
@@ -186,14 +203,15 @@ ok "allowed-tools is read-only"
 # A !`…` span runs before Claude sees the file, and aborts the command outside
 # auto mode unless allowed-tools pre-approves it, which the check above forbids.
 # Claude Code only recognises one at the start of a line or after whitespace.
-hits=$(grep_md '(^|[[:space:]])!`|^```!' $MD)
+hits=$(grep_text '(^|[[:space:]])!`|^```!' "$ROOT/skills")
 [ -z "$hits" ] || fail "inline shell span; tell the agent to run the command instead:
 $hits"
 ok "no inline shell spans"
 
-# The Claude listing icon: a square PNG, 512 to 2048 px a side, under 2 MB.
+# The Claude listing icon: a square PNG, 512 to 2048 px a side, under 2 MB, at
+# the one path the directory looks for it.
 icon=$(jq -r '.icon // empty' "$PLUGIN")
-[ -n "$icon" ] || fail "$PLUGIN has no icon"
+[ "$icon" = ./.claude-plugin/icon.png ] || fail "$PLUGIN icon is $icon; the directory wants ./.claude-plugin/icon.png"
 icon=$ROOT/${icon#./}
 [ -f "$icon" ] || fail "icon $icon does not exist"
 [ "$(od -An -tx1 -N8 "$icon" | tr -d ' \n')" = "89504e470d0a1a0a" ] || fail "icon $icon is not a PNG"
@@ -203,6 +221,10 @@ read -r w h <<< "$(od -An -tu1 -j16 -N8 "$icon" | tr -s ' \n' ' ' \
 [ "$w" = "$h" ] || fail "icon is ${w}x${h}, not square"
 [ "$w" -ge 512 ] && [ "$w" -le 2048 ] || fail "icon is ${w} px a side, not 512 to 2048"
 [ "$(wc -c < "$icon")" -lt 2097152 ] || fail "icon is 2 MB or more"
+# OpenAI's manifest names its own copy, since its ZIP leaves .claude-plugin/ out;
+# keep the two listings showing the same picture.
+openai_logo=$ROOT/$(jq -r '.extensions["com.openai"].interface.logo | ltrimstr("./")' "$PORTABLE")
+cmp -s "$icon" "$openai_logo" || fail "$icon differs from $openai_logo; the two listings should show one logo"
 ok "icon ${w}x${h}"
 
 for k in privacyPolicyUrl termsOfServiceUrl; do

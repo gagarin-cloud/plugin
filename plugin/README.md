@@ -44,20 +44,12 @@ image into the registry. In Codex and Claude Code the agent has a shell and
 runs it; in ChatGPT on the web it does not, and operates what is already
 running.
 
-```
-curl -fsSL https://gagarin.cloud/install.sh | sh
-```
-
-On Windows, in PowerShell:
-
-```
-irm https://gagarin.cloud/install.ps1 | iex
-```
-
-The script checks the download against the release checksums, installs to
-`~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\gg`) without `sudo`, and never
-edits your shell profile; if the directory is not on your `PATH` it prints the
-line to add. `gg upgrade` (v0.54.0 and later) keeps it current.
+The installer is on [gagarin.cloud](https://gagarin.cloud/#start): a shell
+one-liner on macOS and Linux, a PowerShell one on Windows. It checks the
+download against the release checksums, installs to `~/.local/bin` (Windows:
+`%LOCALAPPDATA%\Programs\gg`) without `sudo`, and never edits your shell
+profile; if the directory is not on your `PATH` it prints the line to add.
+`gg upgrade` (v0.54.0 and later) keeps it current.
 
 Prefer a package manager? On macOS, `brew install --cask gagarin-cloud/tap/gg` —
 a cask, so it is macOS only, and if you installed `gg` as a formula before that,
@@ -68,7 +60,7 @@ github.com/gagarin-cloud/gg@latest`, or a `.deb`, `.rpm` or `.apk` from the
 [releases page](https://github.com/gagarin-cloud/gg/releases).
 
 The `setup` skill walks through it. If the machine has a package manager, setup
-installs `gg` with it; otherwise it hands you the one-liner above to run
+installs `gg` with it; otherwise it points you at the installer to run
 yourself, because the plugin never downloads and runs code on its own. Then
 `gg login`, and a check of the rest of the toolchain:
 
@@ -89,15 +81,10 @@ get it.
 
 The reference skill is an [Agent Skills](https://agentskills.io) skill, which
 Cursor, Copilot, Cline, Windsurf, Goose, opencode, Zed and about seventy others
-read. Install it into any of them:
-
-```
-npx skills add gagarin-cloud/plugin -g
-```
-
-`-g` installs for your user; drop it to add the skill to one project instead.
-`npx skills update` refreshes it later. Or copy `plugin/skills/gagarin/` to
-`~/.agents/skills/gagarin/` yourself — that is all the installer does.
+read. It is listed on [skills.sh](https://skills.sh) as `gagarin-cloud/plugin`,
+whose installer adds it for your user or for one project. Or copy
+`plugin/skills/gagarin/` to `~/.agents/skills/gagarin/` yourself — that is all
+the installer does.
 
 Or point any MCP client at `https://mcp.gagarin.cloud/mcp` and install nothing.
 
