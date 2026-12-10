@@ -132,16 +132,17 @@ while IFS= read -r f; do
 done < <(git ls-files --cached --others --exclude-standard "$ROOT")
 ok "plugin folder holds only text and PNGs"
 
-# The directory also screens the printable text inside images, and a metadata
-# chunk read as text got v1.28.0 refused; see check_images.py.
-# `scripts/check_images.py --strip FILE…` removes it.
+# The directory also screens the printable text inside images: a metadata chunk
+# got v1.28.0 refused, and pixel data that spelled "iEx" got v1.29.0 refused;
+# see check_images.py. `scripts/check_images.py --strip FILE…` removes the
+# first; the second needs the image re-encoded.
 pngs=()
 while IFS= read -r f; do pngs+=("$f"); done \
   < <(git ls-files --cached --others --exclude-standard "$ROOT" | grep -E '\.png$' || true)
 # The icon check below needs one, and bash 3.2 calls an empty "${pngs[@]}" unbound.
 [ ${#pngs[@]} -gt 0 ] || fail "no PNGs in $ROOT; the listing icon at least should be one"
 python3 scripts/check_images.py "${pngs[@]}" \
-  || fail "an image carries metadata the directory reads as text; strip it with scripts/check_images.py --strip"
+  || fail "an image carries text the directory reads as a command; see the lines above"
 ok "${#pngs[@]} images carry pixels only"
 
 # The plugin folder ships its own copy of the license, so the directories and an
