@@ -472,7 +472,8 @@ CI reads `GAGARIN_TOKEN` from the environment and needs nothing else: no
 ### 3. The workflow
 
 The shape that matters: install gg, log docker in, publish on every commit,
-release on the ones you mean.
+release on the ones you mean. Pin gg to the release `gg version` prints here,
+so the pipeline runs the gg you tested with.
 
 ```yaml
 name: deploy
@@ -489,7 +490,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: install gg
-        run: go install github.com/gagarin-cloud/gg@latest
+        run: go install github.com/gagarin-cloud/gg@v0.68.0
 
       - name: log docker in to the gagarin registry
         run: gg registry login
@@ -1678,7 +1679,7 @@ will look for AWS. The endpoint is `https`.
     CORS rule: any origin, `GET` and `HEAD` only, no credentials. So
     `fetch()` of an object or the listing, web fonts, ES modules and
     `<img crossorigin>` (and reading a canvas) work. It adds no exposure, since
-    a public object was already readable with curl, and writes still need the
+    a public object was already readable by anyone with its URL, and writes still need the
     key. `gg resource private` removes it. A bucket made public before this
     existed gets it by running `gg resource public` again. The tenant cannot
     set CORS itself.

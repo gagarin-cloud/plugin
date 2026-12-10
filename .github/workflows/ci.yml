@@ -54,9 +54,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-go@v5
+      - uses: actions/setup-go@v6
         with:
           go-version: stable
+          # This repository has no go.sum to key a cache on.
+          cache: false
 
       # A pull request whose gg half is still a pull request — a new command
       # documented here while it waits for review there — is checked against

@@ -9,11 +9,18 @@ screen. Any text-bearing chunk can do the same, so only the chunks that
 describe the image are allowed. Design tools add others (iCCP, tEXt, eXIf);
 --strip drops them in place and leaves the pixel data byte for byte.
 
+The pixels are screened too. v1.29.0's icon carried no metadata at all, yet was
+flagged for a download command: its compressed image data happened to spell
+"iEx", "iRM" and "iWr" between non-letters, which a text screen reads as
+PowerShell's iex, irm and iwr. No strip fixes that; re-encode or downscale the
+image until the bytes no longer spell one.
+
 Usage: check_images.py [--strip] PATH...   (exit 1 and one line per offending file)
 """
 
 from __future__ import annotations
 
+import re
 import struct
 import sys
 from pathlib import Path
@@ -25,6 +32,14 @@ ALLOWED = {
     b"IHDR", b"PLTE", b"tRNS", b"IDAT", b"IEND",
     b"sRGB", b"gAMA", b"cHRM", b"sBIT", b"bKGD", b"pHYs",
 }
+
+# Words that fetch or run code (curl, wget and PowerShell's), as whole words in
+# any case anywhere in the file: the directory reads an image's bytes as text,
+# not its chunks.
+COMMAND = re.compile(
+    rb"(?<![A-Za-z])(curl|wget|irm|iwr|iex|invoke-restmethod|invoke-webrequest|invoke-expression)(?![A-Za-z])",
+    re.IGNORECASE,
+)
 
 
 def chunks(data: bytes) -> list[tuple[bytes, bytes]]:
@@ -44,14 +59,19 @@ def chunks(data: bytes) -> list[tuple[bytes, bytes]]:
 
 
 def problems(path: Path) -> list[str]:
+    data = path.read_bytes()
     try:
-        kinds = [k for k, _ in chunks(path.read_bytes())]
+        kinds = [k for k, _ in chunks(data)]
     except ValueError as e:
         return [f"{path}: {e}"]
+    out = []
     extra = sorted({k.decode("latin-1") for k in kinds if k not in ALLOWED})
     if extra:
-        return [f"{path}: carries {', '.join(extra)}; strip everything but the image chunks"]
-    return []
+        out.append(f"{path}: carries {', '.join(extra)}; strip everything but the image chunks (--strip)")
+    words = [f"{m.group().decode('latin-1')!r} at byte {m.start()}" for m in COMMAND.finditer(data)]
+    if words:
+        out.append(f"{path}: its bytes spell {', '.join(words)}; re-encode or downscale it")
+    return out
 
 
 def strip(path: Path) -> None:

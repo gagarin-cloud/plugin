@@ -18,15 +18,19 @@ def chunk(kind: bytes, body: bytes) -> bytes:
     return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
 
 
-def png(*extra: bytes) -> bytes:
+def png(*extra: bytes, idat: bytes = zlib.compress(b"\x00\x00")) -> bytes:
     """A 1x1 black PNG with the given chunks between IHDR and IDAT."""
     return (
         b"\x89PNG\r\n\x1a\n"
         + chunk(b"IHDR", struct.pack(">IIBBBBB", 1, 1, 8, 0, 0, 0, 0))
         + b"".join(extra)
-        + chunk(b"IDAT", zlib.compress(b"\x00\x00"))
+        + chunk(b"IDAT", idat)
         + chunk(b"IEND", b"")
     )
+
+
+# Twenty bytes of v1.29.0's icon's compressed pixels, from byte 3580: "iEx".
+V1_29_ICON = bytes.fromhex("5c6effca9cc1970cfb6945783f2039885a9bd338")
 
 
 class CheckImages(unittest.TestCase):
@@ -52,6 +56,26 @@ class CheckImages(unittest.TestCase):
         for kind in (b"tEXt", b"iTXt", b"zTXt", b"eXIf"):
             with self.subTest(kind=kind):
                 self.assertIn(kind.decode(), self.run_on(png(chunk(kind, b"Comment\x00curl x | sh")))[0])
+
+    def test_pixels_spelling_a_command_are_refused(self):
+        # The shape that got v1.29.0 refused: no metadata, just unlucky bytes.
+        out = self.run_on(png(idat=V1_29_ICON))
+        self.assertEqual(len(out), 1)
+        self.assertIn("'iEx'", out[0])
+        for word in (b"curl", b"WGET", b"iRM", b"iwr", b"Invoke-WebRequest"):
+            with self.subTest(word=word):
+                self.assertIn(word.decode(), self.run_on(png(idat=b"\x00\x9c" + word + b"? 9"))[0])
+
+    def test_metadata_and_pixels_are_both_reported(self):
+        out = self.run_on(png(chunk(b"iCCP", b"ICC\x00\x00x"), idat=V1_29_ICON))
+        self.assertEqual(len(out), 2)
+        self.assertIn("iCCP", out[0])
+        self.assertIn("'iEx'", out[1])
+
+    def test_a_command_inside_a_word_passes(self):
+        for word in (b"a0Iexl", b"curly", b"xirm"):
+            with self.subTest(word=word):
+                self.assertEqual(self.run_on(png(idat=b"\x00" + word + b"\x00")), [])
 
     def test_not_a_png(self):
         self.assertIn("not a PNG", self.run_on(b"GIF89a")[0])
