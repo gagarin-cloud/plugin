@@ -47,7 +47,7 @@
         ],
         "brandColor": "#0b4fd1",
         "composerIcon": "./assets/icon.png",
-        "logo": "./assets/logo.png"
+        "logo": "./assets/icon.png"
       },
       "review": {
         "test_cases": {

@@ -33,8 +33,9 @@ ALLOWED = {
     b"sRGB", b"gAMA", b"cHRM", b"sBIT", b"bKGD", b"pHYs",
 }
 
-# check.sh's FETCH words, plus iex, as whole words in any case anywhere in the
-# file: the directory reads an image's bytes as text, not its chunks.
+# Words that fetch or run code (curl, wget and PowerShell's), as whole words in
+# any case anywhere in the file: the directory reads an image's bytes as text,
+# not its chunks.
 COMMAND = re.compile(
     rb"(?<![A-Za-z])(curl|wget|irm|iwr|iex|invoke-restmethod|invoke-webrequest|invoke-expression)(?![A-Za-z])",
     re.IGNORECASE,
@@ -63,13 +64,14 @@ def problems(path: Path) -> list[str]:
         kinds = [k for k, _ in chunks(data)]
     except ValueError as e:
         return [f"{path}: {e}"]
+    out = []
     extra = sorted({k.decode("latin-1") for k in kinds if k not in ALLOWED})
     if extra:
-        return [f"{path}: carries {', '.join(extra)}; strip everything but the image chunks"]
+        out.append(f"{path}: carries {', '.join(extra)}; strip everything but the image chunks (--strip)")
     words = [f"{m.group().decode('latin-1')!r} at byte {m.start()}" for m in COMMAND.finditer(data)]
     if words:
-        return [f"{path}: its bytes spell {', '.join(words)}; re-encode or downscale it"]
-    return []
+        out.append(f"{path}: its bytes spell {', '.join(words)}; re-encode or downscale it")
+    return out
 
 
 def strip(path: Path) -> None:

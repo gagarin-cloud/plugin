@@ -66,6 +66,12 @@ class CheckImages(unittest.TestCase):
             with self.subTest(word=word):
                 self.assertIn(word.decode(), self.run_on(png(idat=b"\x00\x9c" + word + b"? 9"))[0])
 
+    def test_metadata_and_pixels_are_both_reported(self):
+        out = self.run_on(png(chunk(b"iCCP", b"ICC\x00\x00x"), idat=V1_29_ICON))
+        self.assertEqual(len(out), 2)
+        self.assertIn("iCCP", out[0])
+        self.assertIn("'iEx'", out[1])
+
     def test_a_command_inside_a_word_passes(self):
         for word in (b"a0Iexl", b"curly", b"xirm"):
             with self.subTest(word=word):

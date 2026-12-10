@@ -472,8 +472,8 @@ CI reads `GAGARIN_TOKEN` from the environment and needs nothing else: no
 ### 3. The workflow
 
 The shape that matters: install gg, log docker in, publish on every commit,
-release on the ones you mean. Install gg the way "Installing gg" above says for
-the runner's platform, pinned to a release rather than the latest.
+release on the ones you mean. Pin gg to the release `gg version` prints here,
+so the pipeline runs the gg you tested with.
 
 ```yaml
 name: deploy
@@ -489,7 +489,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # install gg here, as "Installing gg" says
+      - name: install gg
+        run: go install github.com/gagarin-cloud/gg@v0.68.0
 
       - name: log docker in to the gagarin registry
         run: gg registry login

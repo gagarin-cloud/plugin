@@ -142,7 +142,7 @@ while IFS= read -r f; do pngs+=("$f"); done \
 # The icon check below needs one, and bash 3.2 calls an empty "${pngs[@]}" unbound.
 [ ${#pngs[@]} -gt 0 ] || fail "no PNGs in $ROOT; the listing icon at least should be one"
 python3 scripts/check_images.py "${pngs[@]}" \
-  || fail "an image carries text the directory reads as a command; see the lines above"
+  || fail "an image carries text the directory reads as a command: strip metadata with scripts/check_images.py --strip, re-encode pixels"
 ok "${#pngs[@]} images carry pixels only"
 
 # The plugin folder ships its own copy of the license, so the directories and an
