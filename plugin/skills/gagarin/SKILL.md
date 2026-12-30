@@ -236,25 +236,12 @@ If your client is already connected to Gagarin's MCP server you may not need
 `gg` at all — read "If you cannot install gg" below first, because the one thing
 it cannot do is build an image, and that is often the whole task.
 
-Use a package manager the machine already has. You may run these yourself:
-
-- macOS: `brew install --cask gagarin-cloud/tap/gg`. It is a **cask**, not a
-  formula, and casks do not work on Linux. If `brew install
-  gagarin-cloud/tap/gg` (no `--cask`) put an older `gg` there, homebrew will not
-  replace one kind with the other on its own: run `brew uninstall gg` once,
-  then install the cask.
-- Windows: `scoop bucket add gagarin https://github.com/gagarin-cloud/scoop-bucket`
-  then `scoop install gagarin/gg`.
-- Any platform with a Go toolchain: `go install github.com/gagarin-cloud/gg@latest`
-
-If `go install` succeeds but the shell still cannot find `gg`, its bin directory
-(`go env GOPATH`/bin) is not on `PATH`. Say so and let the user fix their
-profile; do not edit their shell configuration yourself.
-
-With none of those, the install is the human's to run, not yours: **never
-download a script or a binary and run it.** Point them at the one-line installer
-on https://gagarin.cloud (a shell one-liner on macOS and Linux, a PowerShell one
-on Windows) and say what it does: it verifies the download against the release's
+**The install is the human's to run, not yours.** Do not run a package manager, a
+download or any installer for `gg` yourself, and do not guess a host. Point them
+at the install instructions on https://gagarin.cloud (a shell one-liner on macOS and
+Linux, a PowerShell one on Windows; package managers and `.deb`, `.rpm` and `.apk`
+files are listed there too) and wait until they say it is done. Say what the
+installer does: it verifies the download against the release's
 `checksums.txt`, installs to `~/.local/bin` (Windows: `%LOCALAPPDATA%\Programs\gg`,
 added to their `PATH`) without `sudo`, and never edits a shell profile. On Linux a
 `.deb`, `.rpm` or `.apk` from https://github.com/gagarin-cloud/gg/releases works
@@ -286,14 +273,12 @@ unknown, check `gg version` and upgrade before concluding the command does not
 exist.** `gg version` also prints, on stderr, "gg vX is available (you have vY)"
 when you are behind (`GAGARIN_NO_UPDATE_CHECK=1` silences it). Upgrade with
 `gg upgrade`, which upgrades the way `gg` was installed: brew, scoop and
-`go install` are handed to that tool, script and archive installs replace
+`go install` installs are handed to that tool, script and archive installs replace
 themselves after checking the checksum, and `.deb`/`.rpm`/`.apk` installs print a
 `sudo` command for your human. `gg upgrade --dry-run` previews it. `gg upgrade`
 itself needs v0.54.0; on an older `gg` it does not exist, so use the per-manager
-command (`brew upgrade --cask gagarin-cloud/tap/gg`, `scoop update gg`,
-`go install ...@latest`) or, for an installer or
-archive install, have your human run the installer again as "Installing gg"
-says. Everything else documented here is present in gg
+command, which your human runs, or have them run the installer again as
+"Installing gg" says. Everything else documented here is present in gg
 v0.42.0 and later.
 
 ## What else the machine should have

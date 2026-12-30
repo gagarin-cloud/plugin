@@ -184,6 +184,15 @@ $hits"
 done
 ok "no download-and-run"
 
+# v1.30.0 was refused for "loads code from outside the plugin": the skills told
+# the agent to run installs that fetch unpinned code (go install ...@latest, a
+# third-party scoop bucket or brew tap). The install is the user's to run, from
+# the instructions on gagarin.cloud; nothing here may tell an agent to fetch it.
+hits=$(grep_text '(go[[:space:]]+install[^`]*@latest|scoop[[:space:]]+bucket[[:space:]]+add|brew[[:space:]]+(install|tap)[[:space:]][^`]*gagarin-cloud/)' "$ROOT")
+[ -z "$hits" ] || fail "an unpinned install the directory flags as run-time code; point the user at gagarin.cloud instead:
+$hits"
+ok "no unpinned installs"
+
 # allowed-tools runs what it names without asking the user, and the directory
 # refuses anything beyond these from an organization it has not Verified.
 for f in "${skills[@]}"; do

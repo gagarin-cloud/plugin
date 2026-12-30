@@ -51,16 +51,11 @@ download against the release checksums, installs to `~/.local/bin` (Windows:
 profile; if the directory is not on your `PATH` it prints the line to add.
 `gg upgrade` (v0.54.0 and later) keeps it current.
 
-Prefer a package manager? On macOS, `brew install --cask gagarin-cloud/tap/gg` —
-a cask, so it is macOS only, and if you installed `gg` as a formula before that,
-`brew uninstall gg` once first. On Windows, `scoop bucket add gagarin
-https://github.com/gagarin-cloud/scoop-bucket` then `scoop install gagarin/gg`.
-Or `go install
-github.com/gagarin-cloud/gg@latest`, or a `.deb`, `.rpm` or `.apk` from the
+Package-manager installs and `.deb`, `.rpm` and `.apk` packages are listed on
+[gagarin.cloud](https://gagarin.cloud/#start) and the
 [releases page](https://github.com/gagarin-cloud/gg/releases).
 
-The `setup` skill walks through it. If the machine has a package manager, setup
-installs `gg` with it; otherwise it points you at the installer to run
+The `setup` skill walks through it. It points you at the installer to run
 yourself, because the plugin never downloads and runs code on its own. Then
 `gg login`, and a check of the rest of the toolchain:
 

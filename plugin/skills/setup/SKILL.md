@@ -22,25 +22,9 @@ advice as step 2 does.
 
 ## 2. Install it
 
-Use a package manager the machine already has. `command -v brew scoop go`
-says which. You may run these yourself:
-
-- macOS: `brew install --cask gagarin-cloud/tap/gg` (macOS only — casks do not
-  work on Linux)
-- Windows: `scoop bucket add gagarin
-  https://github.com/gagarin-cloud/scoop-bucket` then `scoop install gagarin/gg`
-- any platform with a Go toolchain: `go install github.com/gagarin-cloud/gg@latest`
-
-Homebrew installs it as a **cask**, not a formula. If they already have a formula
-`gg` (`brew list gg` finds it and `brew list --cask gg` does not), tell them to
-`brew uninstall gg` once and then install the cask.
-
-If `go install` succeeds but the shell still cannot find `gg`, its bin directory
-(`go env GOPATH`/bin) is not on `PATH`. Say so and let them fix their profile.
-
-With none of those, the install is the user's to run, not yours. **Do not download
-a script or a binary and run it**, from gagarin.cloud or anywhere else. Point them
-at the one-line installer on https://gagarin.cloud — a shell one-liner on macOS
+The install is the user's to run, not yours: do not run a package manager, a
+download or any installer for `gg` yourself. Point them
+at the install instructions on https://gagarin.cloud — a shell one-liner on macOS
 and Linux, a PowerShell one on Windows — and tell them what it does: it checks the
 download against the release's `checksums.txt`, installs to `~/.local/bin`
 (Windows: `%LOCALAPPDATA%\Programs\gg`, added to their `PATH`) without `sudo`,
@@ -70,16 +54,14 @@ The skill ships in this plugin, not in `gg`, so the two update separately and it
 can describe a `gg` newer than theirs. Run `gg version`. If it prints "gg vX is
 available (you have vY)" on stderr, theirs is behind (`GAGARIN_NO_UPDATE_CHECK=1`
 silences that check). Say so and run `gg upgrade`: it upgrades the way `gg` was
-installed — brew, scoop and `go install` are handed to that tool, a
+installed — a package-manager install is handed to that tool, a
 script or archive install replaces itself after checking the checksum, and a
 `.deb`/`.rpm`/`.apk` install prints a `sudo` command for the human to run.
 `gg upgrade --dry-run` previews it first.
 
 `gg upgrade` exists from v0.54.0. If theirs is older it will say the command is
-unknown: use the per-manager command (`brew upgrade --cask gagarin-cloud/tap/gg`,
-`scoop update gg`, or `go install ...@latest`), or,
-for an installer or archive install, have them run the installer again as step 2
-says. Do this rather than letting an agent meet a refusal later and conclude the
+unknown: have them run the installer again as step 2 says (or upgrade with the
+package manager they installed it with). Do this rather than letting an agent meet a refusal later and conclude the
 command does not exist.
 
 ## 5. Check the rest of the toolchain
